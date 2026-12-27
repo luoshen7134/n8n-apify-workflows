@@ -57,6 +57,8 @@ Server URL `https://mcp.apify.com?tools=victor-luo-tools/agentproof-excel-valida
 
 [Inspect the example and pricing on Apify](https://apify.com/victor-luo-tools/agentproof-excel-validator/examples/excel-outside-range?utm_source=github&utm_medium=mcp_recipe&utm_campaign=agentproof)
 
+**Need to protect local edits?** [Use the three-way example](./THREE-WAY.md) with the same MergeTrace tool below. Supply baseline and syncFields in addition to first, second and keys. Ask for unresolved rows and the batch decision before considering any write.
+
 ## MergeTrace — Can I merge catalogs without losing regional prices?
 
 Server URL `https://mcp.apify.com?tools=victor-luo-tools/mergetrace-dataset-dedup`
