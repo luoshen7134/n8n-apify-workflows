@@ -1,0 +1,123 @@
+{
+  "name": "Detect unauthorized Excel edits outside an allowed cell",
+  "nodes": [
+    {
+      "id": "29387ec6-ccec-476f-b199-b625927e654f",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fcf0a883-bc5a-411a-830a-1987da14c4be",
+      "name": "Preview with sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"source\": \"DEMO\",\n    \"status\": \"FAIL\",\n    \"decision\": \"Example only. Supply both files.\",\n    \"issueCount\": 2,\n    \"reviewCount\": 0,\n    \"changedCells\": \"Sales!A1, Sales!A2\",\n    \"violations\": \"outside_allowed @ Sales!A2 | stale_sum_cache @ Sales!B1\",\n    \"reviewFlags\": \"\",\n    \"changed\": 2\n  }\n].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "6fbd20e1-d47c-42d7-9c61-5675c93c14d2",
+      "name": "Fetch live AgentProof results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~agentproof-excel-validator/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"demoCase\": \"outside\",\n  \"allow\": \"[\\\"Sales!A1\\\"]\",\n  \"expected\": \"{\\\"Sales!A1\\\":11}\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "070b0ef9-a5e6-4882-952f-dd5a26587906",
+      "name": "Check workbook verdict",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>Array.isArray(i.json)?i.json:[i.json]).filter(r=>r&&Object.keys(r).length);\nfunction analyze(rows){return {hold:rows.length!==1||rows[0].source!=='FILES'||rows[0].status!=='PASS',checks:rows.map(({source,status,changedCells,violations,reviewFlags})=>({source,status,changedCells,violations,reviewFlags}))}}\nreturn [{json:analyze(rows)}];"
+      }
+    },
+    {
+      "id": "dac50185-9316-4b9c-b64f-5efeb0a3ad5c",
+      "name": "Setup and expected output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -25
+      ],
+      "parameters": {
+        "content": "## Detect unauthorized Excel edits outside an allowed cell\nThe demo flags Sales!A2 and a stale cached total. Never release a DEMO result.\n\n**Offline preview** — leave HTTP disabled. To go live, set a Header Auth credential (Authorization, Bearer followed by a space and your Apify token), review the static request JSON and enable HTTP. Apify usage charges may apply. No downstream writes.",
+        "width": 970,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Preview with sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview with sample rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch live AgentProof results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live AgentProof results": {
+      "main": [
+        [
+          {
+            "node": "Check workbook verdict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
