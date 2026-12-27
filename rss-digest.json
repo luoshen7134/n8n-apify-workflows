@@ -1,0 +1,123 @@
+{
+  "name": "Turn NASA RSS news into a JSON digest for n8n",
+  "nodes": [
+    {
+      "id": "70ebb61a-bb75-4fe6-a303-65a9cd848cc7",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "be83e4d2-b038-4b57-ad35-4a4ad176c629",
+      "name": "Preview with sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"id\": \"3f295d3e21fb5bbc8600c44b3af01af25c59791ff8b4fa21fae6169379c4934c\",\n    \"title\": \"Demo story one\",\n    \"url\": \"https://example.org/one\",\n    \"published\": \"2026-12-01\"\n  },\n  {\n    \"id\": \"00050367de84e38fa3051f8e25a6f144ecddc4c26f336c0e6ba5e1314d43435b\",\n    \"title\": \"Demo story two\",\n    \"url\": \"https://example.org/two\",\n    \"published\": \"2026-12-01\"\n  },\n  {\n    \"id\": \"3f295d3e21fb5bbc8600c44b3af01af25c59791ff8b4fa21fae6169379c4934c\",\n    \"title\": \"Demo story one\",\n    \"url\": \"https://example.org/one\",\n    \"published\": \"2026-12-01\"\n  }\n].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "3817f975-077d-4342-97e2-109ad0bb58ad",
+      "name": "Fetch live FeedPilot results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~feedpilot-rss-monitor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"feeds\": \"https://www.nasa.gov/feed/\",\n  \"staleHours\": 168,\n  \"maxItems\": 5\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bae5d696-03f4-4491-843b-06577c711a31",
+      "name": "Build a deduplicated digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>Array.isArray(i.json)?i.json:[i.json]).filter(r=>r&&Object.keys(r).length);\nfunction analyze(rows){const seen=new Set(),digest=[];for(const r of rows){if(!r.id||seen.has(r.id)||!/^https?:\\/\\//i.test(r.url||''))continue;seen.add(r.id);digest.push({title:r.title,url:r.url,published:r.published})}return {digest,idsForNextRun:[...seen].join('\\n'),checkFeedHealth:!digest.length}}\nreturn [{json:analyze(rows)}];"
+      }
+    },
+    {
+      "id": "2c5ca280-9e06-412f-9107-02e8bd4a992b",
+      "name": "Setup and expected output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -25
+      ],
+      "parameters": {
+        "content": "## Turn NASA RSS news into a JSON digest for n8n\nTwo unique items remain after a duplicate is removed. This preview uses fictional headlines.\n\n**Offline preview** — leave HTTP disabled. To go live, set a Header Auth credential (Authorization, Bearer followed by a space and your Apify token), review the static request JSON and enable HTTP. Apify usage charges may apply. No downstream writes.",
+        "width": 970,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Preview with sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview with sample rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch live FeedPilot results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live FeedPilot results": {
+      "main": [
+        [
+          {
+            "node": "Build a deduplicated digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
