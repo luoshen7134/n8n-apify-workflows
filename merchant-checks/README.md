@@ -1,5 +1,13 @@
 # Product CSV cleanup and payout reconciliation examples
 
+| Your task | See the result first | Request a pilot |
+|---|---|---|
+| Check a supplier update before import | [Six flagged SKUs](catalog/review.csv) | [Merchant review · US$19](mailto:business@victorluo.me?subject=Merchant%20check%20-%20supplier%20CSV&body=Platform%20and%20row%20counts%20only%3A%20) |
+| Hand a migration exception list to your client | [Matched rows](catalog/matches.csv) and [change log](catalog/change-log.csv) | [Agency review · US$19](mailto:business@victorluo.me?subject=Merchant%20check%20-%20agency%20QA&body=Platform%20and%20row%20counts%20only%3A%20) |
+| Investigate an unmatched payout before month-end | [Five settlement outcomes](payout/review.csv) | [Payout review · US$49](mailto:business@victorluo.me?subject=Merchant%20check%20-%20payout%20review&body=Platform%20and%20row%20counts%20only%3A%20) |
+
+Email only your platform and approximate row counts. No attachments or sensitive data. These links open a draft and do not place an order. See scope below.
+
 Two synthetic fixtures for testing an ecommerce workflow before giving it any live data. Open a CSV below and choose **Download raw file**. Keep identifiers as text. No account connection or installation needed.
 
 [Merchant CSV Review](../skills/merchant-csv-review/SKILL.md) gives compatible AI assistants a free checklist to reproduce these checks. Start with the synthetic examples. No store or bank credentials required. The agent provider may charge for usage.
