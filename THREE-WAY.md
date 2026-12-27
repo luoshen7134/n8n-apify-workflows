@@ -22,10 +22,10 @@ The n8n dry run returns **HOLD** and zero eligible rows. Apify can still provide
 
 Use `baseline` for the last shared version, `first` for the current local export, `second` for incoming rows. Keep the same field types and unique match columns including currency and location. Replace only the authorized fields listed in `syncFields`. Files must be flat, at most 2 MB and 10,000 rows combined. Do not zero a missing SKU.
 
-Before a real write, require exactly one matching record and atomically compare expected values. After a successful write, verify it and persist only agreed values. Never advance an unresolved row or silently accept a local override as a new shared baseline. This workflow does not persist state or resolve concurrent sales. Use an inventory ledger for stock movements. An UNDO instruction is conditional, not an automatic rollback.
+Before a real write, require exactly one matching record and atomically compare expected values. After a successful write, verify it and persist only agreed values. Never advance an unresolved row or silently accept a local override as a new shared baseline. By default the workflow is stateless. [Enable persistent checkpoints and recover failed attempts](./RECOVERY.md) when you have a reliable target adapter. This does not resolve concurrent sales. Use an inventory ledger for stock movements. An UNDO instruction is conditional, not an automatic rollback.
 
 ## Is this worth paying for?
 
 [Report a test or a blocker](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=mergetrace.yml). Would USD 0.25 per 1,000 matched groups plus platform costs justify a pilot? This is research only. No new fee, checkout or commitment. Negative answers help. Issues are public. Do not share customer data or credentials.
 
-Tested with n8n 2.50.20 and MergeTrace 0.2.2. The HOLD path ran live. READY, empty and malformed responses were checked locally.
+Tested with n8n 2.50.20 and MergeTrace 0.3.2. The HOLD path ran live. READY, empty and malformed responses were checked locally.
