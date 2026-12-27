@@ -1,0 +1,123 @@
+{
+  "name": "Check a supplier price CSV before importing into Airtable",
+  "nodes": [
+    {
+      "id": "6741455d-fbc4-4a1b-9f95-69b2c8a888ab",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fe077d2b-6dd3-46c7-980b-11f4f2dd3a05",
+      "name": "Preview with sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"record\": 1,\n    \"key\": \"A1\",\n    \"status\": \"BLOCK\",\n    \"action\": \"UPDATE\",\n    \"matches\": 1,\n    \"changed\": \"Name, Price\",\n    \"ignored\": \"\",\n    \"issues\": \"WOULD_CLEAR:Name\",\n    \"advice\": \"Resolve blocking flags and rerun\",\n    \"batchDecision\": \"BLOCK\",\n    \"limitExceeded\": false,\n    \"updatePercent\": 50\n  },\n  {\n    \"record\": 2,\n    \"key\": \"B2\",\n    \"status\": \"BLOCK\",\n    \"action\": \"AMBIGUOUS\",\n    \"matches\": 1,\n    \"changed\": \"Price\",\n    \"ignored\": \"\",\n    \"issues\": \"DUPLICATE_INPUT\",\n    \"advice\": \"Resolve blocking flags and rerun\",\n    \"batchDecision\": \"BLOCK\",\n    \"limitExceeded\": false,\n    \"updatePercent\": 50\n  },\n  {\n    \"record\": 3,\n    \"key\": \"B2\",\n    \"status\": \"BLOCK\",\n    \"action\": \"AMBIGUOUS\",\n    \"matches\": 1,\n    \"changed\": \"Price\",\n    \"ignored\": \"\",\n    \"issues\": \"DUPLICATE_INPUT\",\n    \"advice\": \"Resolve blocking flags and rerun\",\n    \"batchDecision\": \"BLOCK\",\n    \"limitExceeded\": false,\n    \"updatePercent\": 50\n  },\n  {\n    \"record\": 4,\n    \"key\": \"C3\",\n    \"status\": \"BLOCK\",\n    \"action\": \"CREATE\",\n    \"matches\": 0,\n    \"changed\": \"\",\n    \"ignored\": \"\",\n    \"issues\": \"INVALID_NUMBER:Price\",\n    \"advice\": \"Resolve blocking flags and rerun\",\n    \"batchDecision\": \"BLOCK\",\n    \"limitExceeded\": false,\n    \"updatePercent\": 50\n  },\n  {\n    \"record\": 5,\n    \"key\": \"D4\",\n    \"status\": \"PASS\",\n    \"action\": \"CREATE\",\n    \"matches\": 0,\n    \"changed\": \"\",\n    \"ignored\": \"\",\n    \"issues\": \"\",\n    \"advice\": \"No configured rule triggered\",\n    \"batchDecision\": \"BLOCK\",\n    \"limitExceeded\": false,\n    \"updatePercent\": 50\n  }\n].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "00d11a69-48e3-48c5-ba30-396c9699c9d0",
+      "name": "Fetch live DataGuard results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~dataguard-airtable-preflight/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"existing\": \"SKU,Name,Price\\nA1,Lamp,20\\nB2,Desk,50\",\n  \"incoming\": \"SKU,Name,Price\\nA1,,21\\nB2,Desk,52\\nB2,Desk,53\\nC3,Rug,unknown\\nD4,Chair,30\",\n  \"keyField\": \"SKU\",\n  \"fieldTypes\": \"{\\\"Price\\\":\\\"number\\\"}\",\n  \"skipBlanks\": false\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "0909dd9c-a9ed-498b-8d7a-31ff0a479a00",
+      "name": "Stop unsafe imports",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>Array.isArray(i.json)?i.json:[i.json]).filter(r=>r&&Object.keys(r).length);\nfunction analyze(rows){return {hold:!rows.length||rows.some(r=>r.batchDecision!=='PASS'||r.status!=='PASS'),exceptions:rows.filter(r=>r.status!=='PASS').map(({record,key,issues,advice})=>({record,key,issues,advice})),passed:rows.filter(r=>r.status==='PASS').length}}\nreturn [{json:analyze(rows)}];"
+      }
+    },
+    {
+      "id": "0d374a16-34a4-4086-ac4c-9ab717cf91ab",
+      "name": "Setup and expected output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -25
+      ],
+      "parameters": {
+        "content": "## Check a supplier price CSV before importing into Airtable\nFour rows are blocked. D4 passes individually but the batch stays on hold.\n\n**Offline preview** — leave HTTP disabled. To go live, set a Header Auth credential (Authorization, Bearer followed by a space and your Apify token), review the static request JSON and enable HTTP. Apify usage charges may apply. No downstream writes.",
+        "width": 970,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Preview with sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview with sample rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch live DataGuard results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live DataGuard results": {
+      "main": [
+        [
+          {
+            "node": "Stop unsafe imports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
