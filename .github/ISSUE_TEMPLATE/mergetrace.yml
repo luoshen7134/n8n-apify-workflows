@@ -1,0 +1,50 @@
+name: MergeTrace field test
+description: Share a non-sensitive outcome or a reason this would not work.
+title: "[MergeTrace] Field test"
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. No real rows, account or run IDs, contact information, secrets or attachments. Voluntary research only. No purchase or registration."
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Where did you find the example?
+      options:
+        - GitHub
+        - Reddit
+        - n8n
+        - Apify
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: usage
+    attributes:
+      label: What did you actually try?
+      options:
+        - Read only
+        - Sample only
+        - My own data once
+        - My own data on different days
+        - Tried but blocked
+    validations:
+      required: true
+  - type: dropdown
+    id: price
+    attributes:
+      label: Would you pay USD 0.25 per 1000 matched groups plus platform costs?
+      description: Hypothetical price for a successful check. No billing change.
+      options:
+        - Would request a paid pilot at this price
+        - Consider it after a successful repeat
+        - Only if cheaper
+        - Free only
+        - Would not use
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What needs to change?
+      description: "Optional: describe the job, frequency, rough row range, whether you keep a baseline and what would justify paying. No private data."
