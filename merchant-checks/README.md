@@ -4,7 +4,7 @@ Check price changes, duplicate SKUs and missing rows before importing a supplier
 
 **[Download the free offline CSV checker](https://github.com/luoshen7134/n8n-apify-workflows/raw/refs/heads/main/merchant-checks/catalog-check.html)** · [Inspect source](https://github.com/luoshen7134/n8n-apify-workflows/blob/main/merchant-checks/catalog-check.html)
 
-Save as `catalog-check.html`, open it in your browser and select **Try an example**. No Python, account or uploads. For your own files use SKU, Price and Quantity (or Shopify variant headers), one currency and up to 10,000 rows per CSV. Keep reports private.
+Save as `catalog-check.html`, open it in your browser and select **Stock only** or **Price only**. Use the same field in both files. Only shared fields are compared. No Python, account or uploads. For your own files use SKU + Quantity, SKU + Price, or all three (including Shopify variant headers), one currency and up to 10,000 rows per CSV. Keep reports private.
 
 [Report a result or ask about a US$19 review](mailto:business@victorluo.me?subject=Merchant%20check%20%7C%20merchant%20%7C%20CSV%20pilot&body=Example%20or%20own%20files%3A%20%0APlatform%20and%20row%20counts%3A%20%0AFlagged%20keys%3A%20%0AQuestion%3A%20). No attachments. Paid review covers up to 500 rows per file.
 
@@ -19,7 +19,7 @@ python preflight.py reference.csv incoming.csv
 
 The sample flags six SKU keys. Each row in the JSON report shows the source line, price and quantity. For example, SKU 000006 appears twice in the incoming file. Resolve that duplicate before choosing a price. A missing SKU alone does not authorize deletion.
 
-Try your own UTF-8 comma-separated files with SKU, Price and Inventory quantity columns. Matching trims whitespace, keeps leading zeros and respects case. Use one currency, decimal points and whole nonnegative quantities. The script runs offline, prints results and leaves both files unchanged.
+Try your own UTF-8 comma-separated files with SKU plus Price or Inventory quantity or both. Matching trims whitespace, keeps leading zeros and respects case. Use one currency, decimal points and whole nonnegative quantities. The script runs offline, prints results and leaves both files unchanged.
 
 **Need a reviewed CSV and change log?** [Ask about the $19 pilot](mailto:business@victorluo.me?subject=Merchant%20check%20-%20offline%20preflight). Include only platform, row counts and number of flagged keys. Keep files and report private.
 
