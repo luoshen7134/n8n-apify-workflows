@@ -1,5 +1,19 @@
 # Product CSV cleanup and payout reconciliation examples
 
+## Check your files locally in a minute
+
+Download [preflight.py](preflight.py), [reference.csv](catalog/reference.csv) and [incoming.csv](catalog/incoming.csv) into the same folder. With Python 3.9+ installed, run the following from that folder.
+
+```sh
+python preflight.py reference.csv incoming.csv
+```
+
+The sample flags six SKU keys. Each row in the JSON report shows the source line, price and quantity. For example, SKU 000006 appears twice in the incoming file. Resolve that duplicate before choosing a price. A missing SKU alone does not authorize deletion.
+
+Try your own UTF-8 comma-separated files with SKU, Price and Inventory quantity columns. Matching trims whitespace, keeps leading zeros and respects case. Use one currency, decimal points and whole nonnegative quantities. The script runs offline, prints results and leaves both files unchanged.
+
+**Need a reviewed CSV and change log?** [Ask about the $19 pilot](mailto:business@victorluo.me?subject=Merchant%20check%20-%20offline%20preflight). Include only platform, row counts and number of flagged keys. Keep files and report private.
+
 | Your task | See the result first | Request a pilot |
 |---|---|---|
 | Check a supplier update before import | [Six flagged SKUs](catalog/review.csv) | [Merchant review · US$19](mailto:business@victorluo.me?subject=Merchant%20check%20-%20supplier%20CSV&body=Platform%20and%20row%20counts%20only%3A%20) |
