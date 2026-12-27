@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "cargowatch": {
+      "url": "https://mcp.apify.com?tools=victor-luo-tools/cargowatch-order-risk"
+    },
+    "dataguard": {
+      "url": "https://mcp.apify.com?tools=victor-luo-tools/dataguard-airtable-preflight"
+    },
+    "agentproof": {
+      "url": "https://mcp.apify.com?tools=victor-luo-tools/agentproof-excel-validator"
+    },
+    "mergetrace": {
+      "url": "https://mcp.apify.com?tools=victor-luo-tools/mergetrace-dataset-dedup"
+    },
+    "feedpilot": {
+      "url": "https://mcp.apify.com?tools=victor-luo-tools/feedpilot-rss-monitor"
+    }
+  }
+}
