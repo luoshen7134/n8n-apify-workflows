@@ -1,0 +1,9 @@
+﻿txn_id,payout_id,order_ref,type,signed_gross_USD,fee_USD
+T1,A,1001,sale,120,3.60
+T2,A,1002,sale,80,2.40
+T3,A,1001,refund,-20,0
+T4,B,1003,sale,250,7.50
+T5,B,1004,sale,50,1.50
+T6,B,1004,refund,-10,0
+T7,C,1005,sale,60,1.80
+T8,D,1006,sale,40,1.20
