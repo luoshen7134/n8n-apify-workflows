@@ -2,6 +2,8 @@
  
 ## Field test for teams updating existing stock by SKU and location
 
+[Request a tailored recovery exercise](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=recovery-pilot.yml) for your integration stack. You can ask for one public reply from the maintainer or AI assistant without sharing your email. Use fictional examples only.
+
 Did your supplier sync time out after updating some rows? I maintain MergeTrace and would like to hear from teams facing this in production. Keep your shop disconnected for this test.
 
 * **Lost response** — If stock was 10, you sent 11 and you now read 11, skip the resend. If you read 10, the request may still be in flight. Wait for a definitive result.
