@@ -1,0 +1,9 @@
+{
+  "syncSpace": "replace-with-a-unique-test-space",
+  "sourceVersion": 1,
+  "keys": "sku,site",
+  "syncFields": "qty",
+  "baseline": "sku,site,qty\n001,US,10\n002,US,6",
+  "first": "sku,site,qty\n001,US,10\n002,US,6",
+  "second": "sku,site,qty\n001,US,11\n002,US,7"
+}
