@@ -1,0 +1,7 @@
+﻿SKU,source lines in incoming,field,reference,incoming,decision
+000001,2,Price,9.00,8.99,Confirm before changing
+000002,3,Price,9.00,9.01,Confirm before changing
+000006,"7,8",row count,1,2,Hold duplicate
+000007,,row count,1,0,Hold missing
+000499,500,Inventory quantity,10,12,Confirm before changing
+000500,501,Inventory quantity,10,8,Confirm before changing
