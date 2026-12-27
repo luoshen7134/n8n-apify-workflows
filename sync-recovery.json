@@ -1,0 +1,350 @@
+{
+  "name": "Recover a partial inventory sync without duplicate writes using MergeTrace",
+  "nodes": [
+    {
+      "id": "92153919-d82c-45ae-a3ed-fe85b7389f6e",
+      "name": "Start synthetic test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "be4392ff-3a84-4e09-8c6d-648a5804de23",
+      "name": "Initialize isolated stock example",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const request={\"syncSpace\":\"replace-with-a-unique-test-space\",\"sourceVersion\":1,\"keys\":\"sku,site\",\"syncFields\":\"qty\",\"baseline\":\"sku,site,qty\\n001,US,10\\n002,US,6\",\"first\":\"sku,site,qty\\n001,US,10\\n002,US,6\",\"second\":\"sku,site,qty\\n001,US,11\\n002,US,7\"}\nrequest.syncSpace='n8n-demo-'+Date.now()+'-'+Math.floor(Math.random()*1000000)\nreturn [{json:request}]"
+      }
+    },
+    {
+      "id": "e6198e3e-cdf3-4a66-92d8-bd3ed6f6e6f3",
+      "name": "Reserve two operations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bbe89a02-3dcd-4b43-8f94-e4c57b5835ab",
+      "name": "Simulate first success and second rejection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(rows.length!==2||rows.some(r=>!r.delivery))throw Error('Expected two persistent rows. Inspect your Apify history.')\nconst [one,two]=['001','002'].map(id=>rows.find(r=>r.record?.sku===id)?.delivery)\nconst seed=$('Initialize isolated stock example').first().json\nconst {baseline,...req}=seed\n\nif(one.action!=='SEND'||two.action!=='SEND')throw Error('Both writes must be new')\nif(one.write.expect.qty!=='10'||one.write.set.qty!=='11')throw Error('Unexpected first change')\n// The demo target applied only the first write. Never assume this in production.\nreq.first='sku,site,qty\\n001,US,11\\n002,US,6'\nreturn [{json:req}]"
+      }
+    },
+    {
+      "id": "111e78c7-d0eb-4220-9df3-02457856dcbf",
+      "name": "Read back before retry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bcf0cc09-077c-45c8-9b2d-6a65246a31b1",
+      "name": "Retry only the known rejected attempt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(rows.length!==2||rows.some(r=>!r.delivery))throw Error('Expected two persistent rows. Inspect your Apify history.')\nconst [one,two]=['001','002'].map(id=>rows.find(r=>r.record?.sku===id)?.delivery)\nconst seed=$('Initialize isolated stock example').first().json\nconst {baseline,...req}=seed\n\nif(!one.confirmedPrevious||two.action!=='PENDING'||two.write)throw Error('Unsafe duplicate')\nconst original=$('Reserve two operations').all().find(i=>i.json.record.sku==='002').json.delivery\nif(original.attemptId!==two.attemptId)throw Error('Unexpected attempt')\nreturn [{json:{...$('Simulate first success and second rejection').first().json,failedAttempts:two.attemptId}}]"
+      }
+    },
+    {
+      "id": "50b81196-4c64-4e4d-880c-875fb6c322a5",
+      "name": "Reissue only SKU 002",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "71e448ba-f8a8-4417-82b3-eeafd8dbcc52",
+      "name": "Simulate a lost success response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(rows.length!==2||rows.some(r=>!r.delivery))throw Error('Expected two persistent rows. Inspect your Apify history.')\nconst [one,two]=['001','002'].map(id=>rows.find(r=>r.record?.sku===id)?.delivery)\nconst seed=$('Initialize isolated stock example').first().json\nconst {baseline,...req}=seed\n\nconst old=$('Read back before retry').all().find(i=>i.json.record.sku==='002').json.delivery\nif(one.write||two.action!=='RETRY'||two.operationId!==old.operationId||two.attemptId===old.attemptId||two.write.set.qty!=='7')throw Error('Wrong retry')\nreturn [{json:{...req,first:req.second,failedAttempts:old.attemptId}}]"
+      }
+    },
+    {
+      "id": "a4d54613-ece5-45dd-9bdd-1374b0d0323f",
+      "name": "Confirm by target values",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "73ebc302-708b-4276-b933-b47f73795072",
+      "name": "Report proof of recovery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(rows.length!==2||rows.some(r=>!r.delivery))throw Error('Expected two persistent rows. Inspect your Apify history.')\nconst [one,two]=['001','002'].map(id=>rows.find(r=>r.record?.sku===id)?.delivery)\nconst seed=$('Initialize isolated stock example').first().json\nconst {baseline,...req}=seed\n\nif(!two.confirmedPrevious||rows.some(r=>r.delivery.write||r.status!=='READY'))throw Error('Inspect outstanding writes')\nreturn [{json:{space:seed.syncSpace,decision:'READY',initial:2,reissued:1,confirmed:2,remaining:0,realStoreWrites:0,simulation:true}}]"
+      }
+    },
+    {
+      "id": "680daedb-355a-4863-a19c-bde2aada1a9d",
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## Four live Apify calls, simulated store\nEach manual run uses a new isolated test space. No real inventory writes. I maintain MergeTrace. Use the same Header Auth credential in all four HTTP nodes: Authorization with Bearer followed by a space and your token. Never put tokens in JSON.",
+        "width": 535,
+        "height": 300,
+        "color": 3
+      }
+    },
+    {
+      "id": "62c84356-3bb2-4b83-9c05-3e1664d61f05",
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        570,
+        0
+      ],
+      "parameters": {
+        "content": "## A partial failure\nSKU 001 succeeds. SKU 002 is deliberately skipped. A fresh target read confirms 001 and suppresses 002. Only an explicit failure receipt allows retry. The same operation ID survives, the attempt ID changes.",
+        "width": 535,
+        "height": 300,
+        "color": 4
+      }
+    },
+    {
+      "id": "33d99890-479c-4f66-a611-25459f3585f5",
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        0
+      ],
+      "parameters": {
+        "content": "## Readback resolves uncertainty\nThe second write succeeds but its response is lost. Read the target before attempting any retry. This demo supplies synthetic target rows. Real integrations need atomic conditional writes and fresh reads.",
+        "width": 535,
+        "height": 300,
+        "color": 5
+      }
+    },
+    {
+      "id": "5f42027a-6d3b-494f-8025-0bfd84a2726d",
+      "name": "Guide 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1710,
+        0
+      ],
+      "parameters": {
+        "content": "## Storage and cost\nLive calls consume Apify credits. Named records persist under mergetrace-checkpoints-v1, key sync- plus reported space. Clear only your own finished demos. On timeout inspect history. See RECOVERY.md in the GitHub repository for production integration.",
+        "width": 535,
+        "height": 300,
+        "color": 6
+      }
+    }
+  ],
+  "connections": {
+    "Start synthetic test": {
+      "main": [
+        [
+          {
+            "node": "Initialize isolated stock example",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize isolated stock example": {
+      "main": [
+        [
+          {
+            "node": "Reserve two operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve two operations": {
+      "main": [
+        [
+          {
+            "node": "Simulate first success and second rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate first success and second rejection": {
+      "main": [
+        [
+          {
+            "node": "Read back before retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read back before retry": {
+      "main": [
+        [
+          {
+            "node": "Retry only the known rejected attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry only the known rejected attempt": {
+      "main": [
+        [
+          {
+            "node": "Reissue only SKU 002",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reissue only SKU 002": {
+      "main": [
+        [
+          {
+            "node": "Simulate a lost success response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate a lost success response": {
+      "main": [
+        [
+          {
+            "node": "Confirm by target values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm by target values": {
+      "main": [
+        [
+          {
+            "node": "Report proof of recovery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
