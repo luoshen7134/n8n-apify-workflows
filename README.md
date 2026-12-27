@@ -1,4 +1,16 @@
 # n8n workflows for spreadsheets, shipping and RSS
+ 
+## Agent skill for interrupted inventory syncs
+
+[Review the instructions](./skills/mergetrace-recovery/SKILL.md) before installing. With the skills CLI, choose your agent and installation scope.
+
+```sh
+npx skills add luoshen7134/n8n-apify-workflows --skill mergetrace-recovery
+```
+
+Try asking: “Use mergetrace-recovery offline. One SKU was updated and another timed out. Which evidence do I need before retrying?” No API key is needed for the offline exercise. Live mode uses your own Apify account, can consume credits and saves named checkpoints. I maintain the Actor.
+
+[Try the live recovery walkthrough](./RECOVERY.md) · [Report a repeat test or pricing objection](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=mergetrace.yml)
 
 **Partial sync recovery** · [Run the four-step n8n example](./RECOVERY.md) or test the [SQLite receipt adapter](./sqlite-receipt.py) offline. The n8n demo makes four Apify requests and simulates the store.
 
