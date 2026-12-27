@@ -2,10 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#102e35;background:#f6faf9;font:17px/1.52 system-ui,sans-serif}main,header,footer{max-width:1160px;margin:auto;padding:0 5%}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{padding-block:24px}header b:before{content:'✓';background:#b4f58d;border-radius:7px;margin-right:10px;padding:4px 9px}a{color:inherit;text-underline-offset:4px}nav,small,footer{font-size:14px}nav a{text-decoration:none}h1,h2,p{margin:0 0 16px}h1{font-size:clamp(40px,5vw,69px);letter-spacing:-.055em;line-height:1.04}h2{font-size:clamp(29px,3.5vw,43px);letter-spacing:-.045em;line-height:1.1}.hero,section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding:54px 0;border-bottom:1px solid #c7d8d8}.hero{color:white;background:#0b3840;border-radius:22px;padding:5%;grid-template-columns:1.1fr 1fr}.hero p{color:#d5e9ea}.hero a,.cta{display:inline-block;background:#b4f58d;color:#0c3238;padding:12px 18px;border-radius:9px;text-decoration:none;font-weight:700;margin-top:8px}.sheet{border:1px solid #d1e2e0;background:white;color:#102e35;padding:6%;border-radius:15px;box-shadow:0 12px 28px #163e4310}.hero .sheet{transform:rotate(-2deg)}.label{font-size:14px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:#126359;display:block;margin-bottom:16px}.num{font:600 38px/1.4 ui-monospace,monospace;letter-spacing:-.05em}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums;margin:12px 0}td,th{text-align:right;padding:10px 3px;border-bottom:1px solid #e0ebea}td:first-child,th:first-child{text-align:left}mark{background:#ffe3b9;color:#713710;padding:3px 6px;border-radius:5px}.bar{display:flex;gap:5px;margin:16px 0}.bar i{height:13px;flex:1;background:#16857b;border-radius:3px}.bar i:last-child{background:#efad4d;flex:6}.bar i:first-child{flex:494}.bar{gap:0}.cta{background:#0b3840;color:white}a:hover{text-decoration:underline}footer{padding-block:30px}input,select,button{display:block;width:100%;font:inherit;border-radius:8px;border:1px solid #9ebbbb;background:white;padding:10px;margin:6px 0 14px}button{cursor:pointer}label{font-weight:600}#fallback{white-space:pre-wrap;overflow-wrap:anywhere}small{display:block;margin-top:12px}#quote{border:0} @media(max-width:780px){section,.hero{grid-template-columns:1fr;gap:25px;padding-block:36px}.hero .sheet{transform:none}.sheet{padding:16px}nav{gap:12px}td,th{font-size:14px}header{padding-block:18px}}
 </style></head><body><header><b>Victor Luo Tools</b><nav>Offline CSV review</nav></header><main><section id="check" style="display:block"><span class="label">Free CSV check · Runs on your device</span><h2>What changed in your supplier file?</h2>
-<p>Compare two UTF-8 CSVs before import. Use SKU, Price and Quantity in one currency. Shopify variant headers work too. Match is case-sensitive after trimming spaces. Up to 10,000 rows and 5 MB per file. No upload or store access.</p>
+<p>Compare two UTF-8 CSVs before import. Use SKU + Quantity, SKU + Price, or all three. Qty and Stock work too. Only shared fields are compared. Use one currency. Shopify variant headers work too. Match is case-sensitive after trimming spaces. Up to 10,000 rows and 5 MB per file. No upload or store access.</p>
 <div class="row"><label>1 · Current catalog<input id="oldFile" type="file" accept=".csv"></label><label>2 · Supplier update<input id="newFile" type="file" accept=".csv"></label></div>
-<button class="cta" id="runCheck">Compare my files</button> <button id="demoCheck">Try an example</button> <button id="clearCheck">Clear</button>
-<p role="status" id="msg"></p><div id="out" hidden class="sheet"><div style="overflow:auto;max-height:340px"><table style="min-width:530px"><thead><tr><th>SKU</th><th>Review</th><th>Before · price / qty</th><th>After · price / qty</th></tr></thead><tbody id="diff"></tbody></table></div>
+<button class="cta" id="runCheck">Compare my files</button> <button id="demoCheck">Try an example</button> <button id="stockDemo">Stock only</button> <button id="priceDemo">Price only</button> <button id="clearCheck">Clear</button>
+<p role="status" id="msg"></p><div id="out" hidden class="sheet"><div style="overflow:auto;max-height:340px"><table style="min-width:530px"><thead><tr><th>SKU</th><th>Review</th><th>Before</th><th>After</th></tr></thead><tbody id="diff"></tbody></table></div>
 <p>Prices and quantities use nonnegative numbers. Check duplicates before resolving changes. Missing rows alone do not justify deletion. The table shows the first 100 exceptions.</p>
 <button id="saveCheck">Save full JSON report</button> <a id="feedback">Share feedback</a> · <a id="askCheck">Request a $19 review</a>
 <p><small>Email drafts include only counts, trial type and source. No SKUs or files. The $19 review covers two files of up to 500 rows each. Agencies can request a client handoff report.</small></p></div></section>
@@ -21,23 +21,27 @@ License: MIT
  const parsed=Papa.parse(text,{delimiter:',',skipEmptyLines:true})
  if(parsed.errors.length)throw Error('Check CSV quotes and separators.')
  const head=(parsed.data.shift()||[]).map(x=>x.trim().toLowerCase())
- const fields=[['sku','variant sku'],['price','variant price'],['quantity','inventory quantity','variant inventory qty']]
- const cols=fields.map(names=>{
+ const fields=[['sku','variant sku'],['price','variant price','价格','售价'],['quantity','inventory quantity','variant inventory qty','qty','stock','inventory','stock quantity','库存','库存数量']]
+ const cols=fields.map((names,k)=>{
   const found=head.flatMap((s,i)=>names.includes(s)?[i]:[])
-  if(found.length!==1)throw Error('Include one column for '+names.join(' or ')+'.')
+  if(found.length>1||(!k&&!found.length))throw Error('Include one column for '+names.join(' or ')+'.')
   return found[0]
  })
+ if(cols.slice(1).every(j=>j===undefined))throw Error('Include Price or Quantity alongside SKU.')
  const map=new Map()
+ map.fields=['price','quantity'].filter((_,i)=>cols[i+1]!==undefined)
  if(!parsed.data.length||parsed.data.length>10000)throw Error('Use 1 to 10,000 rows per file.')
  parsed.data.forEach((r,i)=>{
   if(r.length!==head.length)throw Error('Check column count on record '+(i+2)+'.')
-  const [key,p,q]=cols.map(j=>r[j].trim())
+  const [key,p,q]=cols.map(j=>r[j]?.trim()??null)
   if(!map.has(key))map.set(key,[])
   map.get(key).push({record:i+2,p,q})
  })
  return map
 }
 function compareCSV(a,b){
+ const compared=a.fields.filter(f=>b.fields.includes(f))
+ if(!compared.length)throw Error('No common field. Both files need Price or both need Quantity.')
  const out=[],keys=new Set([...a.keys(),...b.keys()])
  const norm=s=>s.replace(/^0+(?=\d)/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')
  for(const key of keys){
@@ -46,16 +50,16 @@ function compareCSV(a,b){
   for(const [side,rows] of [['reference',x],['incoming',y]]){
    if(!rows.length)flags.push('Missing in '+side)
    if(rows.length>1)flags.push('Duplicate in '+side)
-   if(rows.some(r=>!/^\d+(\.\d+)?$/.test(r.p)))flags.push('Check '+side+' price')
-   if(rows.some(r=>!/^\d+$/.test(r.q)))flags.push('Check '+side+' quantity')
+   if(compared.includes("price")&&rows.some(r=>!/^\d+(\.\d+)?$/.test(r.p)))flags.push('Check '+side+' price')
+   if(compared.includes("quantity")&&rows.some(r=>!/^\d+$/.test(r.q)))flags.push('Check '+side+' quantity')
   }
   if(!flags.length){
-   if(norm(x[0].p)!==norm(y[0].p))flags.push('Price changed')
-   if(norm(x[0].q)!==norm(y[0].q))flags.push('Quantity changed')
+   if(compared.includes("price")&&norm(x[0].p)!==norm(y[0].p))flags.push('Price changed')
+   if(compared.includes("quantity")&&norm(x[0].q)!==norm(y[0].q))flags.push('Quantity changed')
   }
   if(flags.length)out.push({sku:key,flags,reference:x,incoming:y})
  }
- return {keys:keys.size,review:out}
+ return {compared,keys:keys.size,review:out}
 }
 if(typeof module!=='undefined')module.exports={indexCSV,compareCSV}
 </script><script>(()=>{
@@ -71,7 +75,9 @@ async function run(demo){
  const token=version
  try{
  let data
- if(demo)data=['SKU,Price,Quantity\n001,9,7\n002,12,8\n003,5,2\n004,8,3','SKU,Price,Quantity\n001,10,7\n002,12,9\n003,5,2\n003,6,2']
+ if(demo==='stock')data=['SKU,Stock\n001,7\n002,8','SKU,Qty\n001,0\n002,8']
+ else if(demo==='price')data=['SKU,Price\n001,9.00\n002,12','SKU,Variant Price\n001,9\n002,1.20']
+ else if(demo)data=['SKU,Price,Quantity\n001,9,7\n002,12,8\n003,5,2\n004,8,3','SKU,Price,Quantity\n001,10,7\n002,12,9\n003,5,2\n003,6,2']
  else{
   if(files.some(f=>!f.files[0]||f.files[0].size>5000000))throw Error('Choose two files up to 5 MB each.')
   data=await Promise.all(files.map(f=>f.files[0].text()))
@@ -79,8 +85,8 @@ async function run(demo){
  if(token!==version)return
  result=compareCSV(...data.map(indexCSV))
  const count=result.review.length,kind=demo?'Example':'Own files'
- el('msg').textContent=kind+' · '+count+' of '+result.keys+' SKU keys flagged'
- const cell=r=>r.slice(0,3).map(v=>v.p+' / '+v.q).join(', ')+(r.length>3?' …':'')
+ el('msg').textContent=kind+' · '+count+' of '+result.keys+' SKU keys flagged · Comparing '+result.compared.join(' / ')
+ const cell=r=>r.slice(0,3).map(v=>result.compared.map(k=>(k==='price'?v.p:v.q)||'(blank)').join(' / ')).join(', ')+(r.length>3?' …':'')
  for(const x of result.review.slice(0,100)){
   const tr=el('diff').insertRow()
   for(const v of [x.sku||'(blank)',x.flags.join('; '),cell(x.reference)||'—',cell(x.incoming)||'—'])tr.insertCell().textContent=v.slice(0,140)
@@ -93,6 +99,8 @@ async function run(demo){
  el('out').hidden=false
  }catch(e){el('msg').textContent=e.message}
 }
+el('stockDemo').onclick=()=>run('stock')
+el('priceDemo').onclick=()=>run('price')
 el('demoCheck').onclick=()=>run(true)
 el('runCheck').onclick=()=>run(false)
 el('saveCheck').onclick=()=>{if(result){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));a.download='sku-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}
