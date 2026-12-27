@@ -1,5 +1,17 @@
 # n8n workflows for spreadsheets, shipping and RSS
  
+## Field test for teams updating existing stock by SKU and location
+
+Did your supplier sync time out after updating some rows? I maintain MergeTrace and would like to hear from teams facing this in production. Keep your shop disconnected for this test.
+
+* **Lost response** — If stock was 10, you sent 11 and you now read 11, skip the resend. If you read 10, the request may still be in flight. Wait for a definitive result.
+* **Partial rejection** — Keep the confirmed rows. Retry only a proven rejection using its current attempt ID and the same operation key. Your writer must enforce deduplication and conditional updates.
+* **Manual edit** — If the shop now says 8 while the supplier says 11, pause for review. Preserve the last agreed value across runs. Use an order ledger when sales or reservations must be accounted for.
+
+[Run the synthetic timeout check once](https://apify.com/victor-luo-tools/mergetrace-dataset-dedup/examples/inventory-retry-checkpoint?utm_source=github&utm_medium=readme&utm_campaign=stock_recovery) or [test recovery in n8n](./RECOVERY.md). Apify usage may cost credits and saves a checkpoint. For new records, use a unique external ID and native upsert instead.
+
+If this fits, try a small authorized, anonymized export in a separate space, then compare the next day's feed. [Share a result or blocker](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=mergetrace.yml). Would the avoided rework justify $0.25 per 1,000 matched groups plus platform fees? This is research only. Please omit all private data.
+
 ## Agent skill for interrupted inventory syncs
 
 [Review the instructions](./skills/mergetrace-recovery/SKILL.md) before installing. With the skills CLI, choose your agent and installation scope.
