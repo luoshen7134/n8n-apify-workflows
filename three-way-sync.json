@@ -62,7 +62,7 @@
         360
       ],
       "parameters": {
-        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length) throw Error('No results. Check the Apify run before retrying.')\nreturn rows.map(r=>{\n if(!Array.isArray(r.changes)||!['READY','BLOCK','REVIEW'].includes(r.status)) throw Error('Expected a three-way audit. Check baseline and syncFields.')\n const held=r.status!=='READY'\n const updates=held?[]:r.changes.filter(c=>c.action==='TAKE_INCOMING').map(c=>({field:c.field,expect:c.current,set:c.incoming}))\n return {json:{key:r.key,refs:r.refs,route:held?'HOLD':updates.length?'PROPOSE':'SKIP',updates,localFields:r.changes.filter(c=>c.action==='KEEP_LOCAL').map(c=>c.field),review:held?{reason:r.reason,details:r.changes}:null}}\n})"
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length) throw Error('No results. Check the Apify run before retrying.')\nreturn rows.map(r=>{\n if(!Array.isArray(r.changes)||!['READY','BLOCK','REVIEW'].includes(r.status)) throw Error('Expected a three-way audit. Check baseline and syncFields.')\n if(r.delivery && Boolean(r.delivery.write)!==['SEND','RETRY'].includes(r.delivery.action))throw Error('Inconsistent delivery')\n const held=r.status!=='READY'\n const updates=held||(r.delivery&&!r.delivery.write)?[]:r.changes.filter(c=>c.action==='TAKE_INCOMING').map(c=>({field:c.field,expect:c.current,set:c.incoming}))\n return {json:{key:r.key,delivery:r.delivery??null,refs:r.refs,route:held?'HOLD':updates.length?'PROPOSE':'SKIP',updates,localFields:r.changes.filter(c=>c.action==='KEEP_LOCAL').map(c=>c.field),review:held?{reason:r.reason,details:r.changes}:null}}\n})"
       }
     },
     {
@@ -71,7 +71,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length)throw Error('No audit available')\nconst held=rows.filter(r=>r.route==='HOLD'), proposals=rows.filter(r=>r.route==='PROPOSE')\nreturn [{json:{decision:held.length?'HOLD':'READY',reviewCount:held.length,proposalCount:proposals.length,unchangedCount:rows.filter(r=>r.route==='SKIP').length,reviewQueue:held,proposals,eligibleAfterRecheck:held.length?[]:proposals}}]"
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length)throw Error('No audit available')\nconst held=rows.filter(r=>r.route==='HOLD'), proposals=rows.filter(r=>r.route==='PROPOSE')\nreturn [{json:{decision:held.length?'HOLD':proposals.some(r=>r.delivery)?'AWAIT_READBACK':'READY',confirmed:rows.filter(r=>r.delivery?.confirmedPrevious).length,deliveryLog:rows.filter(r=>r.delivery).map(r=>({key:r.key,action:r.delivery.action,attemptId:r.delivery.attemptId??null})),reviewCount:held.length,proposalCount:proposals.length,unchangedCount:rows.filter(r=>r.route==='SKIP').length,reviewQueue:held,proposals,eligibleAfterRecheck:held.length?[]:proposals}}]"
       },
       "position": [
         1060,
@@ -88,7 +88,7 @@
         -10
       ],
       "parameters": {
-        "content": "## Will this supplier update erase a local edit?\nRun the supplied synthetic catalog first. Baseline is the last common version. First is the current store. Second is the incoming export. Use unique SKU, country and currency combinations. Only price and stock are compared. No writes.",
+        "content": "## Protect local edits\nThe sample is stateless. For persistent sync add syncSpace and integer sourceVersion. Seed baseline once, refresh first every run. Read RECOVERY.md before use. Selected data stays in named Apify storage until removed. No store writes.",
         "width": 450,
         "height": 285,
         "color": 7
@@ -120,7 +120,7 @@
         -10
       ],
       "parameters": {
-        "content": "## Read the decision\nUS 001 suggests price 20 to 21 while keeping stock 6. CA 001 conflicts, so the whole batch is held. Change incoming CA price 26 to 25 to test READY. Before any downstream write, require a unique match and atomically recheck expected values. This preview does not write or maintain a baseline.",
+        "content": "## Gate updates\nSample: CA 001 conflicts, so HOLD returns no eligible writes. Only use eligibleAfterRecheck after fresh atomic checks. In persistent mode preserve operation IDs. Retry only confirmed failures via failedAttempts. Never replay on timeout. See sync-recovery.json.",
         "width": 450,
         "height": 285,
         "color": 4
