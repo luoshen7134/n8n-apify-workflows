@@ -1,0 +1,6 @@
+﻿payout_id,expected_USD,reported_USD,reported_minus_expected_USD,status
+A,174.00,174.00,0.00,match
+B,281.00,278.00,-3.00,difference
+C,58.20,58.20,0.00,match
+D,38.80,,,missing deposit
+E,,15.00,,missing activity
