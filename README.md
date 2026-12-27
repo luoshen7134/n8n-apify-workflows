@@ -31,6 +31,8 @@ No scheduling, mail, file replacement or database writes are included. Apify sto
 
 ## Use one Actor through MCP
 
+[Open the five MCP recipes](./MCP.md) for exact tool names, sample JSON and expected results.
+
 Choose just the URL you need from [mcp.json](./mcp.json). Add it as a remote Streamable HTTP server in a compatible client and sign in with Apify. Client config formats vary. These are filtered connections to the [official Apify MCP server](https://docs.apify.com/mcp). No separate server installation is required.
 
 Try this instruction with MergeTrace and the sample input from the table above.
