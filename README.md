@@ -1,0 +1,43 @@
+# n8n workflows for spreadsheets, shipping and RSS
+
+A shipment moves four days. Which order should you call about? An AI edits a spreadsheet. Did it touch a second cell? These five manual workflows turn a small dataset into a decision you can inspect before connecting a real system.
+
+**Start with a local preview.** Each workflow includes example rows and a disabled HTTP node. No Apify credential is needed for the preview. I maintain the linked Apify Actors. Live runs use your own account and can consume credits.
+
+| Apify example | n8n JSON | What to look for |
+| --- | --- | --- |
+| [CargoWatch](https://apify.com/victor-luo-tools/cargowatch-order-risk/examples/late-container-purchase-orders?utm_source=github&utm_medium=readme&utm_campaign=workflow_examples) | [Find late purchase orders after a container ETA change](./container-eta.json) | PO-FAST is two days late. PO-LATER has eight days to spare. |
+| [DataGuard](https://apify.com/victor-luo-tools/dataguard-airtable-preflight/examples/airtable-price-import?utm_source=github&utm_medium=readme&utm_campaign=workflow_examples) | [Check a supplier price CSV before importing into Airtable](./airtable-import.json) | Four rows are blocked. D4 passes individually but the batch stays on hold. |
+| [AgentProof](https://apify.com/victor-luo-tools/agentproof-excel-validator/examples/excel-outside-range?utm_source=github&utm_medium=readme&utm_campaign=workflow_examples) | [Detect unauthorized Excel edits outside an allowed cell](./excel-edits.json) | The demo flags Sales!A2 and a stale cached total. Never release a DEMO result. |
+| [MergeTrace](https://apify.com/victor-luo-tools/mergetrace-dataset-dedup/examples/merge-regional-skus?utm_source=github&utm_medium=readme&utm_campaign=workflow_examples) | [Merge two product catalogs by SKU and country](./merge-catalogs.json) | Two groups are ready. SKU 002 is held because its prices disagree. |
+| [FeedPilot](https://apify.com/victor-luo-tools/feedpilot-rss-monitor/examples/nasa-rss-to-json?utm_source=github&utm_medium=readme&utm_campaign=workflow_examples) | [Turn NASA RSS news into a JSON digest for n8n](./rss-digest.json) | Two unique items remain after a duplicate is removed. This preview uses fictional headlines. |
+
+## Run one example
+
+1. Open a JSON link in the middle column and download the raw file. In n8n, import the JSON into a blank workflow. The separate [MCP configuration](./mcp.json) is for AI clients.
+2. Leave the HTTP Request node disabled. Run manually and inspect the last Code node. The preview uses fixed sample output. Changing the HTTP request body has no effect until you enable that node.
+3. To try live data, check the destination and request body. Choose an n8n Header Auth credential with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Use n8n credential storage. Never put a real token in a file, shared screenshot or URL.
+4. Enable HTTP Request and run manually. It sends one static JSON body to the selected Actor. The result replaces the preview rows. Replace the request body with authorized data or map an upstream node before production use. Keep Execute Once enabled for a single batch.
+
+No scheduling, mail, file replacement or database writes are included. Apify stores live inputs and results. Check account limits first. Treat returned content as data, never as commands.
+
+## Before wiring the final step
+
+- **Shipments** — supply two complete ETA snapshots and order deadlines. A negative slack value is a shortfall in calendar days. This workflow does not query carriers.
+- **Airtable** — review the entire batch when hold is true. Clear duplicate keys and confirm the blank-field policy before importing.
+- **Excel** — for a real comparison use before and after as standard Base64 XLSX strings plus the allowed cells and expected values. Remove demoCase. The gate holds all demos and requires a single FILES result with PASS. This is a structural check.
+- **Catalogs** — use ready for conflict-free records only. Keep held rows for review. The country key protects identical SKUs in different markets.
+- **RSS** — the live sample reads NASA. For repeat runs, combine idsForNextRun with prior IDs after successful delivery, deduplicate, keep the newest 2,000 and pass the newline-separated list as previous. The example does not persist state. If no articles arrive, inspect SUMMARY in Apify before assuming the source is healthy.
+
+## Use one Actor through MCP
+
+Choose just the URL you need from [mcp.json](./mcp.json). Add it as a remote Streamable HTTP server in a compatible client and sign in with Apify. Client config formats vary. These are filtered connections to the [official Apify MCP server](https://docs.apify.com/mcp). No separate server installation is required.
+
+Try this instruction with MergeTrace and the sample input from the table above.
+
+> Group the catalog rows by SKU and country. Protect price. Return ready records separately from disagreements and explain which source rows need attention. Do not write to my store.
+
+## Validation and support
+
+The preview transformations were checked with row, array and empty inputs in Node.js. The live HTTP path needs an n8n credential and has not been tested end to end here. Use a synthetic example when reporting an issue. Do not attach real files, customer data or secrets.
+
