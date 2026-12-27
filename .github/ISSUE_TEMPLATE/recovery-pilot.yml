@@ -1,0 +1,32 @@
+name: Request a MergeTrace recovery exercise
+description: Ask for one public reply tailored to a sync failure. No email or purchase required.
+title: "[MergeTrace] Recovery exercise request"
+body:
+  - type: markdown
+    attributes:
+      value: "Public thread. No customer data, email addresses, tokens, screenshots or IDs. Our maintainer or AI assistant can reply here. Hosted tests use Apify credits and store checkpoints. An offline exercise is available."
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Which existing-record update needs testing?
+      options:
+        - Lost acknowledgement after a timeout
+        - Part of a batch rejected
+        - Manual edit and incoming change conflict
+        - Resuming from a saved baseline
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Which tools are involved?
+      placeholder: "Example — Make, ERP and Shopify"
+    validations:
+      required: true
+  - type: checkboxes
+    id: request
+    attributes:
+      label: Reply preference
+      options:
+        - label: Please send one tailored exercise in this public thread.
+          required: true
