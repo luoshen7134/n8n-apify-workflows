@@ -1,0 +1,180 @@
+{
+  "name": "Check supplier changes against local edits with MergeTrace on Apify",
+  "nodes": [
+    {
+      "id": "d76fa786-80d7-4913-981e-ef37de789d02",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        360
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8a6aa11d-775b-4228-a004-e611b5eec9de",
+      "name": "Set shared local and incoming CSVs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        265,
+        360
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"keys\": \"sku,country,currency\",\n  \"syncFields\": \"price,stock\",\n  \"baseline\": \"sku,country,currency,price,stock\\n001,US,USD,20,4\\n001,CA,CAD,25,8\\n002,US,USD,15,9\",\n  \"first\": \"sku,country,currency,price,stock\\n001,US,USD,20,6\\n001,CA,CAD,24,8\\n002,US,USD,15,9\",\n  \"second\": \"sku,country,currency,price,stock\\n001,US,USD,21,4\\n001,CA,CAD,26,12\\n002,US,USD,15,9\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "872544f9-71cf-4b7b-a23a-48c36d6523b6",
+      "name": "Fetch live MergeTrace results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        530,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b90d85ff-0805-41e9-a1b7-a34835536fac",
+      "name": "Separate proposed changes from held rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        795,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length) throw Error('No results. Check the Apify run before retrying.')\nreturn rows.map(r=>{\n if(!Array.isArray(r.changes)||!['READY','BLOCK','REVIEW'].includes(r.status)) throw Error('Expected a three-way audit. Check baseline and syncFields.')\n const held=r.status!=='READY'\n const updates=held?[]:r.changes.filter(c=>c.action==='TAKE_INCOMING').map(c=>({field:c.field,expect:c.current,set:c.incoming}))\n return {json:{key:r.key,refs:r.refs,route:held?'HOLD':updates.length?'PROPOSE':'SKIP',updates,localFields:r.changes.filter(c=>c.action==='KEEP_LOCAL').map(c=>c.field),review:held?{reason:r.reason,details:r.changes}:null}}\n})"
+      }
+    },
+    {
+      "id": "ba8ec0a0-6c3d-46ff-80fb-e51ec65b3a3e",
+      "name": "Stop batch on any unresolved conflict",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json)\nif(!rows.length)throw Error('No audit available')\nconst held=rows.filter(r=>r.route==='HOLD'), proposals=rows.filter(r=>r.route==='PROPOSE')\nreturn [{json:{decision:held.length?'HOLD':'READY',reviewCount:held.length,proposalCount:proposals.length,unchangedCount:rows.filter(r=>r.route==='SKIP').length,reviewQueue:held,proposals,eligibleAfterRecheck:held.length?[]:proposals}}]"
+      },
+      "position": [
+        1060,
+        360
+      ]
+    },
+    {
+      "id": "38f5c720-40d3-4be3-8c2e-8721459834e7",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -10
+      ],
+      "parameters": {
+        "content": "## Will this supplier update erase a local edit?\nRun the supplied synthetic catalog first. Baseline is the last common version. First is the current store. Second is the incoming export. Use unique SKU, country and currency combinations. Only price and stock are compared. No writes.",
+        "width": 450,
+        "height": 285,
+        "color": 7
+      }
+    },
+    {
+      "id": "a554865e-4ef0-4081-a101-35a1cc17dd0b",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        430,
+        -10
+      ],
+      "parameters": {
+        "content": "## Set up one live request\nI maintain MergeTrace. In HTTP Request choose a Header Auth credential with name Authorization and value Bearer followed by a space and your Apify token. Never paste it into this workflow. Execution sends all three inputs to Apify for processing and storage and can use credits. Use authorized data. Check run history before retrying.",
+        "width": 450,
+        "height": 285,
+        "color": 5
+      }
+    },
+    {
+      "id": "7a7e089b-00fb-4bc4-a263-70bda20513a8",
+      "name": "Check output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -10
+      ],
+      "parameters": {
+        "content": "## Read the decision\nUS 001 suggests price 20 to 21 while keeping stock 6. CA 001 conflicts, so the whole batch is held. Change incoming CA price 26 to 25 to test READY. Before any downstream write, require a unique match and atomically recheck expected values. This preview does not write or maintain a baseline.",
+        "width": 450,
+        "height": 285,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Set shared local and incoming CSVs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set shared local and incoming CSVs": {
+      "main": [
+        [
+          {
+            "node": "Fetch live MergeTrace results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live MergeTrace results": {
+      "main": [
+        [
+          {
+            "node": "Separate proposed changes from held rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separate proposed changes from held rows": {
+      "main": [
+        [
+          {
+            "node": "Stop batch on any unresolved conflict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
