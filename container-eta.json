@@ -1,0 +1,123 @@
+{
+  "name": "Find late purchase orders after a container ETA change",
+  "nodes": [
+    {
+      "id": "578117c5-38c9-434f-b0d3-5bfd1e52acab",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "175df91d-3cd1-483f-9ec1-917b1d551deb",
+      "name": "Preview with sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"shipment\": \"DEMO1\",\n    \"container\": \"BOX1\",\n    \"order\": \"PO-FAST\",\n    \"due\": \"2027-03-15\",\n    \"buffer_days\": \"3\",\n    \"port\": \"USLAX\",\n    \"previousPort\": \"USLAX\",\n    \"previousEta\": \"2027-03-10\",\n    \"eta\": \"2027-03-14\",\n    \"ata\": \"\",\n    \"arrivalBasis\": \"ESTIMATED_PORT\",\n    \"shiftDays\": 4,\n    \"latestArrival\": \"2027-03-12\",\n    \"projectedDelivery\": \"2027-03-17\",\n    \"slackDays\": -2,\n    \"status\": \"RISK\",\n    \"reason\": \"Short by 2 day(s)\",\n    \"action\": \"Check faster clearance or delivery options.\"\n  },\n  {\n    \"shipment\": \"DEMO1\",\n    \"container\": \"BOX1\",\n    \"order\": \"PO-LATER\",\n    \"due\": \"2027-03-25\",\n    \"buffer_days\": \"3\",\n    \"port\": \"USLAX\",\n    \"previousPort\": \"USLAX\",\n    \"previousEta\": \"2027-03-10\",\n    \"eta\": \"2027-03-14\",\n    \"ata\": \"\",\n    \"arrivalBasis\": \"ESTIMATED_PORT\",\n    \"shiftDays\": 4,\n    \"latestArrival\": \"2027-03-22\",\n    \"projectedDelivery\": \"2027-03-17\",\n    \"slackDays\": 8,\n    \"status\": \"OK\",\n    \"reason\": \"8 day(s) to spare\",\n    \"action\": \"No exception within supplied assumptions.\"\n  }\n].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "0b3a7067-935e-47e2-b21c-a0e14f17c58e",
+      "name": "Fetch live CargoWatch results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~cargowatch-order-risk/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"previous\": \"shipment,container,port,eta,ata\\nDEMO1,BOX1,USLAX,2027-03-10,\",\n  \"current\": \"shipment,container,port,eta,ata\\nDEMO1,BOX1,USLAX,2027-03-14,\",\n  \"orders\": \"shipment,container,order,due,buffer_days\\nDEMO1,BOX1,PO-FAST,2027-03-15,3\\nDEMO1,BOX1,PO-LATER,2027-03-25,3\",\n  \"watchDays\": 2\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9ecf117e-1c9a-43ec-b2fe-774e497f5510",
+      "name": "Prioritize late orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>Array.isArray(i.json)?i.json:[i.json]).filter(r=>r&&Object.keys(r).length);\nfunction analyze(rows){return {urgent:rows.filter(r=>r.status==='RISK').sort((a,b)=>a.slackDays-b.slackDays),review:rows.filter(r=>r.status!=='RISK'&&r.status!=='OK'),onTrack:rows.filter(r=>r.status==='OK').map(r=>({order:r.order,days:r.slackDays}))}}\nreturn [{json:analyze(rows)}];"
+      }
+    },
+    {
+      "id": "b2edfe2a-814b-43b9-8743-15fe80d4aa0d",
+      "name": "Setup and expected output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -25
+      ],
+      "parameters": {
+        "content": "## Find late purchase orders after a container ETA change\nPO-FAST is two days late. PO-LATER has eight days to spare.\n\n**Offline preview** — leave HTTP disabled. To go live, set a Header Auth credential (Authorization, Bearer followed by a space and your Apify token), review the static request JSON and enable HTTP. Apify usage charges may apply. No downstream writes.",
+        "width": 970,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Preview with sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview with sample rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch live CargoWatch results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live CargoWatch results": {
+      "main": [
+        [
+          {
+            "node": "Prioritize late orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
