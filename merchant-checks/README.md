@@ -2,6 +2,8 @@
 
 Two synthetic fixtures for testing an ecommerce workflow before giving it any live data. Open a CSV below and choose **Download raw file**. Keep identifiers as text. No account connection or installation needed.
 
+[Merchant CSV Review](../skills/merchant-csv-review/SKILL.md) gives compatible AI assistants a free checklist to reproduce these checks. Start with the synthetic examples. No store or bank credentials required. The agent provider may charge for usage.
+
 ## Catalog Ready · compare a supplier file with a reference
 
 [Reference](catalog/reference.csv) · [Incoming](catalog/incoming.csv) · [Matched rows](catalog/matches.csv) · [Exceptions](catalog/review.csv) · [Change log](catalog/change-log.csv)
