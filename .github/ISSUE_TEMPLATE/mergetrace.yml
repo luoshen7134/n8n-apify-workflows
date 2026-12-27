@@ -14,7 +14,21 @@ body:
         - Reddit
         - n8n
         - Apify
+        - Skillstore
+        - SkillsMD
+        - Other agent skill directory or CLI
         - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Which example did you start with?
+      options:
+        - Single Apify timeout check
+        - Four-call n8n recovery workflow
+        - Offline exercise
+        - Direct integration or other
     validations:
       required: true
   - type: dropdown
