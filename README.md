@@ -1,5 +1,7 @@
 # n8n workflows for spreadsheets, shipping and RSS
 
+**New live n8n workflow** · [Check a supplier update without overwriting a manual edit](./THREE-WAY.md). See a three-row example, reproduce a conflict and test a proposed resolution. Requires your Apify credential and may consume credits. The five offline previews below are unchanged.
+
 A shipment moves four days. Which order should you call about? An AI edits a spreadsheet. Did it touch a second cell? These five manual workflows turn a small dataset into a decision you can inspect before connecting a real system.
 
 **Start with a local preview.** Each workflow includes example rows and a disabled HTTP node. No Apify credential is needed for the preview. I maintain the linked Apify Actors. Live runs use your own account and can consume credits.
