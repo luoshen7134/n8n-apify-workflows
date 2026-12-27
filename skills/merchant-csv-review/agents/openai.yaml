@@ -1,0 +1,4 @@
+interface:
+  display_name: "Merchant CSV Review"
+  short_description: "Check SKU changes and explain missing payout records"
+  default_prompt: "Use $merchant-csv-review to review synthetic catalog or payout CSVs without store access."
