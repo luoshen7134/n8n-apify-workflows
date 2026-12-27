@@ -59,6 +59,8 @@ Server URL `https://mcp.apify.com?tools=victor-luo-tools/agentproof-excel-valida
 
 **Need to protect local edits?** [Use the three-way example](./THREE-WAY.md) with the same MergeTrace tool below. Supply baseline and syncFields in addition to first, second and keys. Ask for unresolved rows and the batch decision before considering any write.
 
+**Persistent mode** · [Checkpoint guide](./RECOVERY.md). Set syncSpace and sourceVersion to opt in. Never populate failedAttempts from a timeout. Require fresh target data and proof of non-delivery. Use an authorized account and inspect storage costs first.
+
 ## MergeTrace — Can I merge catalogs without losing regional prices?
 
 Server URL `https://mcp.apify.com?tools=victor-luo-tools/mergetrace-dataset-dedup`
