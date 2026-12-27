@@ -1,4 +1,13 @@
 # n8n workflows for spreadsheets, shipping and RSS
+
+Compare Shopify CSV exports before automating a supplier update.
+
+**[Download the free offline CSV checker](https://github.com/luoshen7134/n8n-apify-workflows/raw/refs/heads/main/merchant-checks/catalog-check.html)** · [Inspect source](https://github.com/luoshen7134/n8n-apify-workflows/blob/main/merchant-checks/catalog-check.html)
+
+Save as `catalog-check.html`, open it in your browser and select **Try an example**. No Python, account or uploads. For your own files use SKU, Price and Quantity (or Shopify variant headers), one currency and up to 10,000 rows per CSV. Keep reports private.
+
+[Report a result or ask about a US$19 review](mailto:business@victorluo.me?subject=Merchant%20check%20%7C%20repo%20%7C%20CSV%20pilot&body=Example%20or%20own%20files%3A%20%0APlatform%20and%20row%20counts%3A%20%0AFlagged%20keys%3A%20%0AQuestion%3A%20). No attachments. Paid review covers up to 500 rows per file.
+
  
 ## Check merchant exports before automating
 
