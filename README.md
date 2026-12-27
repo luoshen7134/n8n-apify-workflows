@@ -1,5 +1,9 @@
 # n8n workflows for spreadsheets, shipping and RSS
  
+## Check merchant exports before automating
+
+[Download the sample CSVs and compare results](./merchant-checks/README.md). Test a 500-SKU catalog or trace a $3 payout difference with synthetic data. Optional fixed-scope file reviews start at US$19.
+
 ## Field test for teams updating existing stock by SKU and location
 
 [Request a tailored recovery exercise](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=recovery-pilot.yml) for your integration stack. You can ask for one public reply from the maintainer or AI assistant without sharing your email. Use fictional examples only.
