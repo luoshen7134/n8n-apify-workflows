@@ -2,6 +2,12 @@
 
 I maintain [MergeTrace](https://apify.com/victor-luo-tools/mergetrace-dataset-dedup). The optional persistent mode records a baseline and outstanding operations in the caller's Apify account. It does not connect to your storefront. Your adapter performs conditional writes and obtains fresh target snapshots.
 
+## Did the write land before the timeout?
+
+[Check two synthetic SKUs in one Apify run](https://apify.com/victor-luo-tools/mergetrace-dataset-dedup/examples/inventory-retry-checkpoint?utm_source=github&utm_medium=guide&utm_campaign=readback). Both quantities already match. Expect zero proposed deliveries. This saves sync-demo-readback-v03 in your mergetrace-checkpoints-v1 store until deleted. Reserve that space for the sample. Apify credits may apply. No shop access needed.
+
+[Report the outcome or a blocker](https://github.com/luoshen7134/n8n-apify-workflows/issues/new?template=mergetrace.yml) without sharing private data. For partial failures and rejected writes, use the longer test below.
+
 ## Try recovery in n8n
 
 Download [sync-recovery.json](./sync-recovery.json) as a raw file. Import into n8n, then attach the same Header Auth credential to all four HTTP Request nodes. Use header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Keep secrets in credentials. Run manually. This makes **four live Apify calls per test** using synthetic rows. The storefront is simulated. Apify usage and persistent storage may consume credits.
