@@ -1,0 +1,123 @@
+{
+  "name": "Merge two product catalogs by SKU and country",
+  "nodes": [
+    {
+      "id": "8f282467-3e08-4c8f-9f03-27651ca33a2a",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "50194b1b-4088-436f-ab40-a00189c1b60b",
+      "name": "Preview with sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        240
+      ],
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"status\": \"READY\",\n    \"key\": \"[\\\"001\\\",\\\"US\\\"]\",\n    \"count\": 2,\n    \"refs\": \"A1,B1\",\n    \"reason\": \"Combined\",\n    \"conflictFields\": \"[]\",\n    \"record\": {\n      \"sku\": \"001\",\n      \"country\": \"US\",\n      \"price\": \"20\",\n      \"color\": \"green\"\n    },\n    \"origins\": {\n      \"sku\": \"A1\",\n      \"country\": \"A1\",\n      \"price\": \"A1\",\n      \"color\": \"B1\"\n    },\n    \"examples\": []\n  },\n  {\n    \"status\": \"READY\",\n    \"key\": \"[\\\"001\\\",\\\"CA\\\"]\",\n    \"count\": 1,\n    \"refs\": \"A2\",\n    \"reason\": \"Unique\",\n    \"conflictFields\": \"[]\",\n    \"record\": {\n      \"sku\": \"001\",\n      \"country\": \"CA\",\n      \"price\": \"28\",\n      \"color\": \"blue\"\n    },\n    \"origins\": {\n      \"sku\": \"A2\",\n      \"country\": \"A2\",\n      \"price\": \"A2\",\n      \"color\": \"A2\"\n    },\n    \"examples\": []\n  },\n  {\n    \"status\": \"BLOCK\",\n    \"key\": \"[\\\"002\\\",\\\"US\\\"]\",\n    \"count\": 2,\n    \"refs\": \"A3,B2\",\n    \"reason\": \"Conflicting values\",\n    \"conflictFields\": \"[\\\"price\\\"]\",\n    \"record\": {\n      \"sku\": \"002\",\n      \"country\": \"US\",\n      \"price\": \"17\",\n      \"color\": \"red\"\n    },\n    \"origins\": {\n      \"sku\": \"A3\",\n      \"country\": \"A3\",\n      \"price\": \"A3\",\n      \"color\": \"A3\"\n    },\n    \"examples\": [\n      {\n        \"field\": \"price\",\n        \"at\": \"B2\",\n        \"rejected\": \"19\"\n      }\n    ]\n  }\n].map(json => ({json}));"
+      }
+    },
+    {
+      "id": "0223d102-1179-488d-9fe2-38ba6dc64b7d",
+      "name": "Fetch live MergeTrace results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/victor-luo-tools~mergetrace-dataset-dedup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"first\": \"sku,country,price,color\\n001,US,20,\\n001,CA,28,blue\\n002,US,17,red\",\n  \"second\": \"sku,country,price,color\\n001,US,20,green\\n002,US,19,red\",\n  \"keys\": \"sku,country\",\n  \"protectedFields\": \"price\",\n  \"fold\": false\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "disabled": true,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "33545881-233b-43d8-936f-60bc605113b1",
+      "name": "Separate price conflicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        770,
+        240
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>Array.isArray(i.json)?i.json:[i.json]).filter(r=>r&&Object.keys(r).length);\nfunction analyze(rows){return {ready:rows.filter(r=>r.status==='READY').map(r=>r.record),held:rows.filter(r=>r.status!=='READY').map(({key,refs,conflictFields,reason})=>({key,refs,conflictFields,reason}))}}\nreturn [{json:analyze(rows)}];"
+      }
+    },
+    {
+      "id": "09c617d2-036c-4a6a-bb8c-5363d4e48c11",
+      "name": "Setup and expected output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -25
+      ],
+      "parameters": {
+        "content": "## Merge two product catalogs by SKU and country\nTwo groups are ready. SKU 002 is held because its prices disagree.\n\n**Offline preview** — leave HTTP disabled. To go live, set a Header Auth credential (Authorization, Bearer followed by a space and your Apify token), review the static request JSON and enable HTTP. Apify usage charges may apply. No downstream writes.",
+        "width": 970,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Preview with sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview with sample rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch live MergeTrace results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch live MergeTrace results": {
+      "main": [
+        [
+          {
+            "node": "Separate price conflicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
